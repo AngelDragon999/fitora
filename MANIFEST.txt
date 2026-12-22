@@ -1,0 +1,20 @@
+Fitora documentation package — 2026-12-22
+
+README_ALIGNMENT.md
+docs/architecture/ARCHITECTURE.md
+docs/architecture/README.md
+docs/architecture/adr/ADR-001-modular-monolith.md
+docs/architecture/adr/ADR-002-multi-tenancy-shared-schema.md
+docs/architecture/adr/ADR-003-rest-api-tenant-context.md
+docs/architecture/adr/ADR-004-gem-space-identity-provider.md
+docs/architecture/adr/ADR-005-frontend-channels.md
+docs/architecture/adr/ADR-006-local-postgresql-docker-compose.md
+docs/architecture/adr/ADR-007-flyway-hibernate-schema-management.md
+docs/database/DATA_MODEL.md
+docs/database/ERD.md
+docs/product/GLOSSARY.md
+docs/product/PRD.md
+docs/product/PRODUCT_VISION.md
+docs/product/SCOPE.md
+docs/project/BACKLOG.md
+docs/project/DECISIONS_AND_OPEN_QUESTIONS.md

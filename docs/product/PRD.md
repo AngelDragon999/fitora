@@ -2,8 +2,8 @@
 
 | Campo | Valore |
 |---|---|
-| Versione | 0.5 — Draft aggiornato |
-| Data aggiornamento | 25 novembre 2026 |
+| Versione | 0.6 — Allineamento decisionale |
+| Data aggiornamento | 22 dicembre 2026 |
 | Stato | Requisiti consolidati sulla base della discovery; restano questioni aperte e validazione cliente |
 | Product owner | Da assegnare |
 | Canale iniziale | Gem Space Mini App |
@@ -94,10 +94,12 @@ Le priorità sono:
 |---|---|---|---|
 | FR-USR-001 | Il sistema deve supportare i ruoli Super Admin, Gym Admin, Instructor e Member. | Must | Ruoli base confermati. |
 | FR-USR-002 | Il Gym Admin deve poter gestire gli iscritti della propria palestra entro i permessi assegnati. | Must | Confermato per la registrazione manuale degli iscritti; operazioni ulteriori da dettagliare. |
-| FR-USR-003 | Un'identità utente deve poter avere una o più associazioni `GymMembership`, ciascuna con ruolo e stato nel contesto della relativa palestra. | Must | Confermato il multi-gym; stati e vincoli puntuali da definire. |
+| FR-USR-003 | Un'identità utente deve poter avere una o più associazioni `GymMembership`, ciascuna con ruolo e stato nel contesto della relativa palestra. | Must | Confermato per l'MVP: una stessa Identity può appartenere a più Gym tramite GymMembership distinte; è prevista una sola GymMembership per coppia Identity/Gym. Ruoli multipli per la stessa Identity nella stessa Gym sono rinviati oltre l'MVP. |
 | FR-USR-004 | Il sistema deve consentire la consultazione e l'aggiornamento dei dati di profilo autorizzati. | Must | Campi, titolarità e possibilità di modifica da definire; applicare minimizzazione dei dati. |
 | FR-USR-005 | Il Gym Admin deve poter creare manualmente un profilo Member nella propria palestra. | Must | Confermato per l'MVP. |
 | FR-USR-006 | Il sistema deve collegare il profilo Fitora creato dal Gym Admin all'identità Gem Space dell'iscritto. | Must | Obiettivo confermato; procedura sicura di associazione ancora TBD. |
+
+Il profilo operativo `Member` è indipendente da `Identity` e può essere creato dal Gym Admin prima del collegamento a una `GymMembership`. Il riferimento a `GymMembership` è opzionale; la procedura sicura di linking resta Q-008 (D-026).
 
 #### 5.2.1 Matrice RBAC — baseline approvata per l'MVP
 
@@ -153,7 +155,7 @@ Distinzione terminologica: un `Course` rappresenta la tipologia di attività (ad
 | FR-BKG-005 | Il sistema deve applicare le regole di consumo dell'abbonamento in caso di cancellazione tardiva o No-show. | Must | Confermato per gli abbonamenti a crediti; effetto sui piani temporali da definire. |
 | FR-BKG-006 | Il sistema deve gestire una lista d'attesa FIFO e proporre il posto liberato al primo iscritto in coda. | Must | Confermato per l'MVP. |
 | FR-BKG-007 | L'iscritto deve poter confermare o rifiutare l'offerta entro 30 minuti; in assenza di conferma entro il termine, l'offerta scade e il posto viene proposto al successivo. | Must | Confermato per l'MVP; canale di notifica/avviso da definire. |
-| FR-BKG-008 | Il sistema dovrebbe impedire allo stesso iscritto di effettuare prenotazioni duplicate per la stessa lezione. | Must | Regola proposta da validare; raccomandata per integrità operativa. |
+| FR-BKG-008 | Il sistema deve impedire più prenotazioni attive dello stesso Member per la stessa Lesson. Una Booking cancellata viene conservata; una nuova prenotazione crea una nuova Booking. | Must | Confermato (D-024): vincolo sulla sola Booking attiva (`CONFIRMED`); lo storico delle cancellazioni non viene riattivato. |
 | FR-BKG-009 | Il sistema potrebbe consentire la sincronizzazione con il calendario personale del dispositivo. | Out of scope | Non inclusa nell'MVP; fattibilità Mini App da verificare per una versione successiva. |
 | FR-BKG-010 | Il Gym Admin deve poter consultare tutte le prenotazioni e la lista d'attesa della propria palestra. | Must | Accesso limitato al tenant di appartenenza. |
 | FR-BKG-011 | Il Gym Admin deve poter creare o cancellare prenotazioni per conto di un iscritto della propria palestra. | Must | Le operazioni devono rispettare capienza, idoneità dell'abbonamento e regole temporali di cancellazione; è obbligatoria una motivazione. |
@@ -167,8 +169,10 @@ Regole operative della lista d'attesa:
 - Se l'iscritto rifiuta o non conferma entro la scadenza, la riserva temporanea viene rilasciata e il sistema passa al successivo.
 - Il credito di un abbonamento a crediti non viene riservato per il solo fatto di essere in lista d'attesa; viene riservato quando l'iscritto conferma e la prenotazione diventa effettiva.
 - Il sistema deve ricontrollare capienza e idoneità dell'abbonamento nel momento della conferma.
+- `WaitingListEntry` è distinta da `Booking`; le voci terminali (`PROMOTED`, `DECLINED`, `EXPIRED`, `REMOVED`) vengono conservate. Dopo uno stato terminale, un nuovo ingresso crea una nuova voce; è ammessa al massimo una voce attiva (`WAITING`/`OFFERED`) per Member/Lesson (D-025).
+- Una Booking cancellata resta nello storico; una nuova prenotazione dello stesso Member per la stessa Lesson crea un nuovo record. È consentita al massimo una Booking attiva (`CONFIRMED`) per Member/Lesson (D-024).
 
-L'ultimo punto è una regola tecnica proposta per evitare che una promozione superi la capienza o utilizzi un abbonamento non più valido; il comportamento preciso in caso di abbonamento non idoneo va validato.
+Il ricontrollo di capienza e idoneità al momento della conferma è necessario per evitare overbooking o l'uso di un abbonamento non più valido. Il trattamento di una voce il cui Member non risulti più eleggibile deve essere definito nell'implementazione del flusso, senza saltare impropriamente l'ordine FIFO.
 
 ### 5.5 Presenze e assenze
 
@@ -177,10 +181,12 @@ L'ultimo punto è una regola tecnica proposta per evitare che una promozione sup
 | FR-ATT-001 | La palestra deve poter consultare l'elenco degli iscritti prenotati a una lezione e il relativo stato. | Must | Previsto. |
 | FR-ATT-002 | Il sistema deve consentire la registrazione manuale di presenza e assenza da parte di Instructor autorizzati e Gym Admin della palestra. | Must | Decisione confermata. |
 | FR-ATT-003 | Il sistema deve distinguere la presenza fisica dall'eventuale consumo di un credito. | Must | Confermato come requisito di dominio. |
-| FR-ATT-004 | Ogni registrazione o modifica di presenza deve conservare almeno l'operatore e la data/ora dell'operazione. | Must | Proposta di audit trail da validare nel dettaglio; raccomandata. |
+| FR-ATT-004 | Ogni correzione di una presenza deve conservare stato precedente, nuovo stato, operatore, data/ora e motivazione. | Must | Confermato (D-027). Il Gym Admin della palestra e l'Instructor assegnato alla Lesson possono correggere nei limiti delle rispettive autorizzazioni. |
 | FR-ATT-005 | Il check-in tramite QR code potrà essere introdotto in una versione successiva. | Out of scope | Esplicitamente rinviato. |
 
 La presenza fisica e il consumo dell'abbonamento sono concetti distinti. Un No-show può comportare il consumo di un credito anche se l'esito della presenza è "assente".
+
+Una presenza non registrata è rappresentata dall'assenza di un record `Attendance`, non da uno stato `NOT_RECORDED`. Le correzioni sono conservate in una storia separata `AttendanceCorrection` con stato precedente, nuovo stato, operatore, timestamp e motivazione (D-027). Il record `Attendance` corrente viene aggiornato e la correzione viene registrata nella stessa transazione.
 
 ### 5.6 Abbonamenti
 
@@ -193,9 +199,11 @@ La presenza fisica e il consumo dell'abbonamento sono concetti distinti. Un No-s
 | FR-MEM-005 | Il sistema deve supportare abbonamenti temporali e abbonamenti a crediti. | Must | Decisione confermata per l'MVP. |
 | FR-MEM-006 | Per gli abbonamenti a crediti, il sistema deve distinguere crediti disponibili, riservati e consumati. | Must | Decisione confermata. |
 | FR-MEM-007 | Il sistema può supportare sospensioni, rinnovi automatici e proroghe. | Out of scope | Rinviati oltre l'MVP. |
+| FR-MEM-008 | Nell'MVP un Member può avere al massimo una MemberSubscription attiva per Gym. | Must | Confermato (D-028); il ciclo di vita completo degli stati e le regole temporali restano Q-003. |
+| FR-MEM-009 | Nell'MVP i MembershipPlan non limitano l'accesso per Course, attività o fascia oraria; ogni Booking registra la MemberSubscription utilizzata per autorizzarla. | Must | Confermato (D-028). |
 
 Modelli confermati:
-- **Temporale:** consente accesso alle lezioni senza un limite numerico durante il periodo di validità. Eventuali restrizioni per corso, fascia oraria o sede sono ancora da definire.
+- **Temporale:** consente accesso alle lezioni senza un limite numerico durante il periodo di validità. Nell'MVP non sono previste restrizioni per Course/attività o fascia oraria (D-028).
 - **A crediti:** mette a disposizione un numero definito di lezioni da utilizzare entro un periodo di validità/scadenza.
 
 Ciclo di vita dei crediti per i piani a crediti:
@@ -210,10 +218,8 @@ Ciclo di vita dei crediti per i piani a crediti:
 Per i piani temporali non esiste un contatore di crediti. L'effetto della cancellazione tardiva e del No-show su questi piani è ancora da definire: non si deve inventare una detrazione di crediti che il piano non possiede.
 
 Sono inoltre da definire:
-- Se un iscritto possa avere più abbonamenti attivi contemporaneamente nella stessa palestra.
-- Come viene scelto l'abbonamento da utilizzare se ne esiste più di uno valido.
-- Gli stati dell'abbonamento e il comportamento alle date di inizio e scadenza.
-- Le eventuali limitazioni per corso, sede o fascia oraria.
+- Gli stati dell'abbonamento, i campi definitivi e il comportamento alle date di inizio e scadenza (Q-003).
+- L'effetto della cancellazione tardiva e del No-show sui piani temporali (Q-015).
 
 ### 5.7 Autenticazione e integrazione Gem Space
 
@@ -272,6 +278,12 @@ La conferma entro 30 minuti è una regola funzionale approvata, ma non è ancora
 | BR-018 | Il Gym Admin può creare o cancellare prenotazioni per conto di un iscritto della propria palestra, applicando le stesse regole di capienza, idoneità e cancellazione previste per l'iscritto. | Confermata (D-023). |
 | BR-019 | Il Gym Admin può aggiungere o rimuovere un iscritto dalla lista d'attesa per suo conto; l'inserimento avviene in coda e l'ordine FIFO non può essere alterato manualmente né aggirato con promozioni fuori sequenza. | Confermata (D-023). |
 | BR-020 | Le operazioni amministrative su prenotazioni e lista d'attesa devono essere tracciate con operatore, data/ora, azione e motivazione; non è consentito modificare manualmente i crediti per aggirare le regole di consumo. | Confermata (D-023). |
+| BR-021 | Uno stesso utente può avere ruoli differenti all'interno della stessa struttura (NO MVP). | Confermato funzione successiva all'MVP |
+| BR-022 | Una Booking cancellata viene conservata; una nuova prenotazione dello stesso Member per la stessa Lesson crea un nuovo record. Al massimo una Booking `CONFIRMED` può esistere per Member/Lesson. | Confermata (D-024). |
+| BR-023 | WaitingListEntry è separata da Booking; le voci terminali sono conservate e un nuovo ingresso crea una nuova voce. Al massimo una voce `WAITING`/`OFFERED` per Member/Lesson. | Confermata (D-025). |
+| BR-024 | Il profilo Member è un dato operativo della Gym indipendente dall'Identity; il collegamento a GymMembership è opzionale e può avvenire in seguito. | Confermata (D-026); procedura di linking Q-008. |
+| BR-025 | Le correzioni di Attendance conservano stato precedente/nuovo, operatore, timestamp e motivazione; sono autorizzate per Gym Admin della Gym e Instructor assegnato alla Lesson. | Confermata (D-027). |
+| BR-026 | Nell'MVP è consentita al massimo una MemberSubscription attiva per Member/Gym; i piani non hanno restrizioni Course/attività/fascia oraria e Booking registra la subscription usata. | Confermata (D-028). | 
 
 **Precisazione sul posto liberato:** una cancellazione, anche tardiva, libera il posto per una possibile assegnazione alla lista d'attesa. Il consumo del credito dell'iscritto che cancella e la disponibilità fisica del posto sono due aspetti distinti.
 
@@ -333,7 +345,7 @@ I criteri 3 e 8-9 dipendono dalla risoluzione rispettivamente del linking Gem Sp
 
 Le seguenti questioni non sono state ancora approvate come requisiti definitivi e devono rimanere tracciate nel registro decisionale.
 
-La precedente Q-023 è stata chiusa con D-023: le azioni amministrative del Gym Admin su prenotazioni e lista d'attesa sono definite per l'MVP.
+Q-016 e Q-017 sono state chiuse con D-028; Q-020 con D-027; Q-023 con D-023. Le decisioni approvate non devono essere mantenute tra le questioni aperte.
 
 | ID | Questione | Impatto | Quando risolvere |
 |---|---|---|---|
@@ -345,12 +357,18 @@ La precedente Q-023 è stata chiusa con D-023: le azioni amministrative del Gym 
 | Q-012 | Verificare requisiti, limiti, documentazione di autenticazione e processo di pubblicazione delle Mini App Gem Space. | Dipendenza esterna, sicurezza e rilascio. | Prima dell'integrazione e pubblicazione. |
 | Q-014 | Definire il provisioning della palestra e la creazione/assegnazione del primo Gym Admin. | Onboarding tenant e amministrazione globale. | Prima del flusso di onboarding. |
 | Q-015 | Definire l'effetto di cancellazione tardiva e No-show sugli abbonamenti temporali, che non hanno un contatore di crediti. | Regole di business e consistenza degli abbonamenti. | Prima della subscription logic. |
-| Q-016 | Definire se un iscritto può avere più abbonamenti attivi nella stessa palestra e quale viene utilizzato per una prenotazione. | Selezione piano, consumo crediti e modello dati. | Prima del database design. |
-| Q-017 | Definire se un abbonamento limita attività, corsi, fasce orarie o sedi. | Modello piano e verifica di eleggibilità alla prenotazione. | Prima del database design. |
 | Q-018 | Definire i dati anagrafici minimi del Member e chi può modificarli. | Privacy, UX e modello dati. | Prima del database design. |
 | Q-019 | Definire gli stati e le regole di attivazione/disattivazione di GymMembership. | Autorizzazioni e ciclo di vita dell'utente. | Prima del database design. |
-| Q-020 | Definire i casi in cui il personale può correggere una presenza già registrata e le relative regole di audit. | Tracciabilità e gestione operativa. | Prima del modulo presenze. |
 | Q-021 | Definire se l'interfaccia amministrativa per Gym Admin e Instructor sarà una console web separata, la stessa Mini App o un diverso canale. | Architettura frontend, UX, autenticazione e scope. | Prima della progettazione UX/architetturale. |
+
+### 10.1 Questioni chiuse dopo la baseline PRD 0.5
+
+| Questione | Esito | Decisione |
+|---|---|---|
+| Q-016 — più abbonamenti attivi | Al massimo una MemberSubscription attiva per Member/Gym nell'MVP; Booking registra la subscription utilizzata. | D-028 |
+| Q-017 — restrizioni dei piani | Nessuna restrizione Course/attività/fascia oraria nell'MVP. | D-028 |
+| Q-020 — correzione presenze | Correzioni con stato precedente/nuovo, operatore, timestamp e motivazione; ruoli autorizzati definiti. | D-027 |
+| Q-023 — azioni amministrative su Booking/Waiting List | Chiusa e definita per l'MVP. | D-023 |
 
 ## 11. Cronologia delle revisioni
 
@@ -361,3 +379,4 @@ La precedente Q-023 è stata chiusa con D-023: le azioni amministrative del Gym 
 | 0.3 | 25/11/2026 | Approvata la baseline RBAC D-021; chiariti i confini del Super Admin e mantenute aperte le decisioni di dettaglio Q-022 e Q-023. |
 | 0.4 | 25/11/2026 | Confermato con D-022 che nell'MVP solo il Gym Admin può creare/modificare corsi e lezioni; l'Instructor consulta le lezioni assegnate e registra le presenze autorizzate. |
 | 0.5 | 25/11/2026 | Definite con D-023 le azioni amministrative del Gym Admin su prenotazioni e lista d'attesa, i vincoli FIFO e di business e la relativa tracciabilità; chiusa Q-023. |
+| 0.6 | 22/12/2026 | Allineati FR-BKG-008, FR-ATT-004 e requisiti subscription alle decisioni D-024–D-028; chiuse Q-016, Q-017 e Q-020; chiariti rebooking, WaitingListEntry, Member indipendente da Identity e correzioni Attendance. |

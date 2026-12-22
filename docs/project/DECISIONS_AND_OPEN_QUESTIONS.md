@@ -1,101 +1,100 @@
-# Fitora — Decisioni e questioni aperte
+# Fitora — Decisions and Open Questions
 
-| Campo | Valore |
+| Field | Value |
 |---|---|
-| Versione | 0.5 — Draft aggiornato |
-| Data aggiornamento | 25 novembre 2026 |
-| Scopo | Tracciare decisioni approvate, decisioni provvisorie e questioni ancora aperte |
+| Version | 0.7 |
+| Updated | 22 December 2026 |
+| Purpose | Authoritative register for approved decisions and unresolved questions |
 
-Questo registro è la fonte di tracciabilità delle decisioni di prodotto. Una proposta presente nel PRD non diventa una decisione confermata finché non viene approvata esplicitamente.
+A proposal in the PRD, architecture or data model does not become an approved decision until it is explicitly accepted. This register is the source of truth for decision status. Do not reuse IDs.
 
-## 1. Decisioni prese
+## 1. Approved decisions
 
-| ID | Decisione | Stato / Nota |
+| ID | Decision | Status / Notes |
 |---|---|---|
-| D-001 | Fitora è una piattaforma gestionale per palestre e centri fitness. | Confermata. |
-| D-002 | La piattaforma deve supportare più palestre indipendenti. | Confermata; modello multi-tenant. |
-| D-003 | Le palestre gestiscono i propri dati e gli iscritti utilizzano un'interfaccia dedicata. | Confermata. |
-| D-004 | Ruoli di base: Super Admin, Gym Admin, Instructor e Member. | Confermati; baseline RBAC approvata con D-021, con dettagli specifici ancora aperti. |
-| D-005 | L'iscritto può consultare il calendario e prenotare una lezione tramite un'azione esplicita. | Confermata. |
-| D-006 | Ogni lezione ha una capienza massima e il sistema non deve permettere di superarla. | Confermata; consistenza sotto concorrenza da progettare e testare. |
-| D-007 | È prevista una lista d'attesa per i posti che si liberano. | Confermata. |
-| D-008 | La cancellazione senza consumo è consentita fino a 24 ore prima dell'inizio, inclusa la soglia esatta delle 24 ore. | Confermata. |
-| D-009 | La cancellazione con meno di 24 ore di anticipo è consentita ma comporta il consumo del credito per gli abbonamenti a crediti. | Confermata; il posto viene comunque liberato. Effetto sui piani temporali TBD. |
-| D-010 | Il QR code non è necessario per l'MVP. | Confermata; possibile evoluzione futura. |
-| D-011 | Ogni palestra deve poter scegliere e configurare le proprie tipologie di abbonamento. | Confermata. |
-| D-012 | Il canale applicativo iniziale previsto è Gem Space Mini App. | Confermata come direzione di prodotto; requisiti e pubblicazione da verificare. |
-| D-013 | Fitora è il nome di lavoro/codename temporaneo del progetto. | Confermata come codename; nome commerciale definitivo da decidere. |
-| D-014 | La lista d'attesa usa un criterio FIFO; il primo iscritto riceve un'offerta da confermare entro 30 minuti (MVP). | Confermata. In caso di rifiuto o mancata conferma si passa al successivo. La futura configurabilità per palestra è un'evoluzione da valutare. |
-| D-015 | L'MVP supporta abbonamenti temporali e abbonamenti a crediti. | Confermata. Temporale: accesso alle lezioni senza limite numerico durante la validità. A crediti: numero definito di lezioni da usare entro una scadenza. |
-| D-016 | Per gli abbonamenti a crediti, la prenotazione confermata riserva un credito; la partecipazione lo consuma; la cancellazione tempestiva lo restituisce; la cancellazione tardiva o il No-show lo consumano. | Confermata. Il semplice ingresso in lista d'attesa non riserva crediti. |
-| D-017 | Instructor autorizzati e Gym Admin possono registrare manualmente presenza e assenza. | Confermata. L'operazione deve essere contestuale alla palestra e alle autorizzazioni. |
-| D-018 | Una stessa identità utente può appartenere contemporaneamente a più palestre tramite `GymMembership` distinte. | Confermata. Ruolo e dati operativi sono contestuali alla singola palestra. |
-| D-019 | Per l'MVP il Gym Admin crea manualmente il profilo Member nella propria palestra. | Confermata. L'invito tramite link è rinviato a una versione futura. |
-| D-020 | Gem Space è l'unico Identity Provider (IdP) per l'autenticazione nell'MVP. | Confermata. Fitora gestisce internamente ruoli, autorizzazioni e associazioni alle palestre. |
-| D-021 | È approvata la baseline RBAC per l'MVP. | Super Admin: amministrazione globale dei tenant, provisioning e assegnazione del primo Gym Admin, senza accesso ordinario ai dati operativi delle palestre. Gym Admin: amministrazione della propria palestra. Instructor: accesso alle lezioni assegnate e registrazione delle presenze autorizzate. Member: gestione dei propri dati, prenotazioni, lista d'attesa e consultazione del proprio abbonamento. I permessi di programmazione sono definiti da D-022; le azioni amministrative su prenotazioni/lista d'attesa sono definite da D-023. |
-| D-022 | Nell'MVP la creazione e la modifica di corsi e lezioni sono riservate al Gym Admin. | L'Instructor può consultare le lezioni assegnate e registrare le presenze autorizzate, ma non può creare o modificare corsi o lezioni. Decisione confermata il 25/11/2026. |
-| D-023 | Il Gym Admin può gestire operativamente prenotazioni e lista d'attesa per conto degli iscritti della propria palestra entro i limiti della business logic. | Può consultare tutte le prenotazioni e la lista d'attesa; creare/cancellare prenotazioni e aggiungere/rimuovere iscritti dalla lista. Non può riordinare la coda FIFO, promuovere manualmente saltando la coda né modificare crediti per aggirare le regole di consumo. Ogni intervento richiede registrazione di operatore, data/ora, azione e motivazione. Confermata il 25/11/2026. |
+| D-001 | Fitora is a management platform for gyms and fitness centres. | Confirmed. |
+| D-002 | The platform supports multiple independent gyms. | Confirmed; multi-tenant model. |
+| D-003 | Gyms manage their own data and members use a dedicated interface. | Confirmed. |
+| D-004 | Base roles are Super Admin, Gym Admin, Instructor and Member. | Confirmed; MVP RBAC baseline is detailed in D-021. |
+| D-005 | Members can consult the calendar and explicitly book a Lesson. | Confirmed. |
+| D-006 | Every Lesson has a maximum capacity that must not be exceeded. | Confirmed; concurrency strategy must be designed and tested. |
+| D-007 | A waiting list is available for places that become free. | Confirmed. |
+| D-008 | Cancellation without credit consumption is allowed at least 24 hours before Lesson start, including exactly 24 hours. | Confirmed. |
+| D-009 | Cancellation under 24 hours is allowed but consumes the reserved credit for credit-based subscriptions. | Confirmed; the place is still released. Effect on time-based plans remains Q-015. |
+| D-010 | QR check-in is not required for MVP. | Confirmed; future enhancement. |
+| D-011 | Each gym configures its own membership plan types. | Confirmed. |
+| D-012 | Initial member-facing channel is the Gem Space Mini App. | Direction confirmed; provider requirements and publication process must be verified. |
+| D-013 | Fitora is a temporary project codename. | Confirmed; commercial name TBD. |
+| D-014 | Waiting list uses FIFO and an individual 30-minute offer in MVP. On decline/expiry, the system advances to the next eligible entry. | Confirmed. |
+| D-015 | MVP supports time-based and credit-based subscriptions. | Confirmed. Time-based: no numerical lesson limit during validity. Credit-based: defined number of credits within a validity period. |
+| D-016 | For credit-based subscriptions, a confirmed booking reserves a credit; attendance consumes it; timely cancellation releases it; late cancellation or no-show consumes it. | Confirmed. Waiting-list entry alone does not reserve a credit. |
+| D-017 | Authorised Instructors and Gym Admins can manually record attendance and absence. | Confirmed; gym context and permissions must be checked. |
+| D-018 | One identity may belong to multiple gyms through distinct GymMembership records. | Confirmed. Role and operational data are gym-contextual. |
+| D-019 | Gym Admin manually creates a Member profile in MVP. | Confirmed; self-service invitation is deferred. |
+| D-020 | Gem Space is the only MVP Identity Provider. | Confirmed. Fitora manages application roles, permissions and gym associations. |
+| D-021 | MVP RBAC baseline is approved. | Super Admin: global tenant lifecycle, provisioning and first Gym Admin assignment; no ordinary access to gym operational data. Gym Admin: administers own gym. Instructor: consults assigned lessons and records authorised attendance. Member: manages own data, bookings and waiting-list participation and views own subscription. |
+| D-022 | Only Gym Admin may create or edit Courses and Lessons in MVP. | Confirmed. Instructor may consult assigned lessons and record authorised attendance, but cannot create or edit Courses/Lessons. |
+| D-023 | Gym Admin may manage bookings and waiting-list entries on behalf of members within business rules. | Confirmed. May consult all bookings/wait-list entries for own gym; create/cancel bookings; add/remove entries. Cannot reorder FIFO, skip the queue or alter credits to bypass rules. Each administrative action records operator, timestamp, action and reason. |
+| D-024 | A cancelled Booking is retained; rebooking the same Member for the same Lesson creates a new Booking record. | Confirmed. A cancelled record is never reactivated. A partial unique index on active (`CONFIRMED`) bookings is the proposed database enforcement. |
+| D-025 | WaitingListEntry is a separate entity from Booking; terminal entries are retained and a member may re-enter after a prior entry reaches a terminal state. | Confirmed. At most one active `WAITING`/`OFFERED` entry per Member/Lesson. Re-entry creates a new record. |
+| D-026 | Member is an operational gym profile independent from Identity/GymMembership. | Confirmed. Gym Admin may create Member before identity linking. `gym_membership_id` is optional and may be linked later; the secure Gem Space linking procedure remains Q-008. |
+| D-027 | Attendance corrections must be auditable and retain the prior/new status, operator, timestamp and reason. | Confirmed. Gym Admin of the gym and Instructor assigned to the Lesson may correct attendance subject to authorisation. |
+| D-028 | MVP subscription constraints: at most one active MemberSubscription per Member per Gym; plans do not restrict access by Course/activity/time slot; Booking records the subscription used to authorise it. | Confirmed. Detailed lifecycle statuses and remaining plan fields remain partially open under Q-003. |
+| D-029 | Local development PostgreSQL runs through Docker Compose using the official PostgreSQL 18.7 image, a Docker named volume, and a host binding restricted to `127.0.0.1:5432`. | Confirmed for local development only; not a production deployment decision. |
+| D-030 | Flyway is the versioned source of truth for database schema changes; Hibernate uses `ddl-auto=validate` and must not automatically mutate the schema. | Confirmed. Domain migrations have not yet been added. |
+| D-031 | PostgreSQL roles are separated by responsibility: `fitora_admin` for administration, `fitora_migrator` for schema migrations, and `fitora_app` for application data access. | Confirmed development baseline following least privilege; production grants and hardening require review before deployment. |
 
-## 2. Questioni aperte
+### 1.1 Implementation decisions confirmed on 22 December 2026
 
-Le domande qui elencate non sono decisioni. Non devono essere codificate come regole definitive prima della loro risoluzione.
+D-029–D-031 document the local development and persistence configuration already applied in the repository. They do not decide production hosting, network exposure, secret storage, backup policy, or final production database grants. Those concerns remain subject to deployment/security review.
 
-| ID | Domanda | Impatto | Priorità |
+## 2. Open questions
+
+| ID | Question | Impact | Priority / Timing |
 |---|---|---|---|
-| Q-002 | Confermare con il cliente che pagamenti online, fatture e ricevute restino fuori dall'MVP. | Scope e integrazioni. | Media |
-| Q-003 | Quali campi minimi, stati e date di validità hanno il piano e l'abbonamento assegnato? | Modello dati e regole di eleggibilità. | Alta |
-| Q-008 | Come viene collegato in modo sicuro il profilo Fitora creato dal Gym Admin all'identità Gem Space dell'iscritto? | Identity mapping e sicurezza. | Bloccante per autenticazione end-to-end |
-| Q-009 | L'MVP gestisce lezioni singole soltanto oppure anche serie ricorrenti? | Modello Course/Lesson e calendario. | Alta |
-| Q-011 | Come viene avvisato tempestivamente l'iscritto dell'offerta di lista d'attesa con scadenza di 30 minuti? | Fattibilità del flusso waiting list. | Bloccante per la waiting list end-to-end |
-| Q-012 | Quali sono i requisiti tecnici, i limiti, i claim JWT, le chiavi di verifica e i passaggi di pubblicazione ufficiali di Gem Space? | Autenticazione e rilascio. | Bloccante per integrazione Gem Space |
-| Q-014 | Chi crea/provisiona una palestra e come viene creato o assegnato il primo Gym Admin? | Onboarding del tenant. | Alta |
-| Q-015 | Qual è l'effetto di una cancellazione tardiva o di un No-show su un abbonamento temporale, che non ha crediti da consumare? | Regole di business. | Alta |
-| Q-016 | Un iscritto può avere più abbonamenti attivi nella stessa palestra? Se sì, quale viene usato per prenotare? | Consumo crediti e modello dati. | Alta |
-| Q-017 | I piani possono limitare corsi, attività, fasce orarie o sedi? | Eleggibilità e modello dati. | Media |
-| Q-018 | Quali dati anagrafici sono obbligatori per un Member e chi può modificarli? | Privacy, UX e modello dati. | Alta |
-| Q-019 | Quali stati e regole di attivazione/disattivazione deve avere `GymMembership`? | Autorizzazioni e ciclo di vita. | Alta |
-| Q-020 | Chi può correggere una presenza già registrata e con quali motivazioni/tracciamento? | Audit e gestione operativa. | Media |
-| Q-021 | L'interfaccia amministrativa per Gym Admin e Instructor sarà una console web separata, la stessa Mini App o un altro canale? | Frontend, UX, architettura e scope. | Alta |
+| Q-002 | Confirm with the customer whether online payments, invoices and receipts remain outside MVP. | Commercial scope and integrations. | Medium; customer scope validation. |
+| Q-003 | Finalise minimum plan/subscription fields, status lifecycle and validity rules. | Data model and eligibility. Initial fields are proposed in DATA_MODEL.md. | High; before subscription implementation. |
+| Q-008 | Define a secure procedure linking a Gym Admin-created Fitora Member profile to a Gem Space identity. | Identity mapping and end-to-end authentication. | Release blocker for authenticated member flow. |
+| Q-009 | Decide whether MVP supports single Lessons only or recurring series. | Course/Lesson model and calendar. | High; before recurrence-dependent implementation. |
+| Q-011 | Define the channel that makes a 30-minute waiting-list offer visible to the member in time. | Waiting-list end-to-end feasibility. | Release blocker for the complete waiting-list flow. |
+| Q-012 | Verify official Gem Space authentication requirements, JWT claims, issuer/audience, signing algorithm, keys, SDK limits and Mini App publication process. | Authentication and release. | Release blocker for Gem Space integration. Never infer cryptographic parameters. |
+| Q-014 | Define who provisions a Gym and how the first Gym Admin is created/assigned. | Tenant onboarding and global administration. | High; before onboarding flow. |
+| Q-015 | Define the effect of late cancellation/no-show on time-based subscriptions. | Business rules for time-based plans. | High; before subscription logic. |
+| Q-018 | Define minimum Member personal data and who may read/update each field. | Privacy, UX and Member schema. | High; before collecting personal data. |
+| Q-019 | Define GymMembership activation/deactivation states and lifecycle. | Authentication, authorisation and access revocation. | High; before final membership schema and auth logic. |
+| Q-021 | Confirm whether Gym Admin/Instructor use a separate web console, the same Mini App or another channel, and validate external authentication. | Frontend architecture and authentication. | High; before final frontend channel design. |
 
-## 3. Questioni chiuse o parzialmente chiuse
+## 3. Closed or partially closed questions
 
-| Tema | Esito | Riferimento |
+| Question / Topic | Outcome | Reference |
 |---|---|---|
-| Finestra di cancellazione | Almeno 24 ore: cancellazione senza consumo; meno di 24 ore: cancellazione consentita e credito consumato sui piani a crediti. | D-008, D-009 |
-| Lista d'attesa | FIFO, offerta individuale, 30 minuti per confermare, poi passaggio al successivo. | D-007, D-014 |
-| Tipologie di abbonamento | Temporale e a crediti. | D-015 |
-| Ciclo dei crediti | Disponibile → riservato → consumato; restituzione in caso di cancellazione tempestiva. | D-016 |
-| Registrazione presenze | Manuale, effettuabile da Instructor autorizzato e Gym Admin. | D-017 |
-| Utente su più palestre | Supportato tramite `GymMembership` distinte. | D-018 |
-| Creazione profilo Member | Creazione manuale da parte del Gym Admin; invito via link rinviato. | D-019 |
-| Identity Provider | Gem Space unico IdP per l'MVP. | D-020 |
-| Matrice dei permessi RBAC | Baseline approvata: Super Admin limitato all'amministrazione globale dei tenant; Gym Admin opera sulla propria palestra; Instructor opera sulle lezioni assegnate e registra le presenze autorizzate; Member gestisce le proprie operazioni. | D-021 |
-| Permessi di programmazione lezioni | Nell'MVP solo il Gym Admin crea/modifica corsi e lezioni; l'Instructor non dispone di questi permessi. | D-022 |
-| Azioni amministrative su prenotazioni/lista d'attesa | Gym Admin può consultare, creare/cancellare prenotazioni e aggiungere/rimuovere iscritti dalla lista per loro conto; non può alterare FIFO o aggirare le regole di consumo. Operazioni tracciate con operatore, data/ora, azione e motivazione. | D-023 (Q-023 chiusa) |
-| Metodo di collegamento identità | Non deciso; la questione rimane aperta. | Q-008 |
-| Sincronizzazione calendario dispositivo | Non inclusa nell'MVP; fattibilità futura da verificare. | Scope / PRD |
-| QR code | Non incluso nell'MVP. | D-010 |
+| Q-016 — multiple active subscriptions | Closed for MVP: at most one active subscription per Member/Gym; Booking stores the subscription used. | D-028 |
+| Q-017 — course/activity restrictions | Closed for MVP: no course/activity/time-slot-specific plan restrictions. | D-028 |
+| Q-020 — attendance corrections | Closed: authorised Gym Admin and Instructor assigned to the Lesson may correct, with an audit record. | D-027 |
+| Q-023 — Gym Admin booking/wait-list actions | Closed: permissions, FIFO restrictions and mandatory audit are defined. | D-023 |
 
-## 4. Assunzioni e proposte da non considerare decisioni
+## 4. Design proposals that are not independent product decisions
 
-- L'uso di un codice temporaneo monouso per collegare l'identità Gem Space al profilo Fitora è soltanto un'ipotesi da valutare; non è stata adottata.
-- Non è ancora definito il canale di comunicazione per le offerte della lista d'attesa.
-- Non è ancora definita la gestione di più abbonamenti attivi per lo stesso iscritto nella stessa palestra.
-- I dettagli JWT (issuer, audience, algoritmo, chiavi e claim) devono provenire dalla documentazione ufficiale Gem Space.
-- Non sono ancora definiti i dati personali minimi, la conservazione e le regole di cancellazione dei dati.
-- Non è ancora deciso se gli operatori della palestra useranno una console web separata o la stessa Mini App degli iscritti.
+- The use of a one-time code to link a Gem Space identity to a Member profile is only a possible approach; it has not been adopted.
+- A `CreditMovement` ledger is recommended to preserve credit history. The exact ledger/counter design must be verified before migrations.
+- UUID primary keys and composite candidate keys are the initial PostgreSQL design proposal in `docs/database/DATA_MODEL.md`; review before first migration.
+- PostgreSQL Row-Level Security is an option, not an adopted requirement. It does not replace backend authorisation.
+- The exact status sets for GymMembership and MemberSubscription remain open.
+- Duplicate Course names inside one gym have not been made unique by an approved product rule; the initial model does not enforce name uniqueness.
 
-## 5. Regola di manutenzione del registro
+## 5. Decision maintenance procedure
 
-Quando una questione viene risolta:
-1. si registra la decisione in una nuova riga D-XXX;
-2. si aggiorna il PRD e, quando necessario, lo Scope;
-3. si sposta la questione da "Questioni aperte" a "Questioni chiuse o parzialmente chiuse";
-4. non si riutilizza l'ID di una decisione o questione già esistente.
+When a question is resolved:
+1. Add a new D-XXX row; never reuse an ID.
+2. Update the PRD and Scope where product behaviour changes.
+3. Move the question from open to closed/partially closed and reference the decision.
+4. Update affected Architecture, ADR, ERD and Data Model documents.
+5. Add implementation/test tasks to the project backlog if required.
 
-## 6. Cronologia delle revisioni
+## 6. Revision history
 
-| Versione | Data | Modifiche |
+| Version | Date | Changes |
 |---|---|---|
-| 0.4 | 25/11/2026 | Baseline decisionale fino a D-022; Q-023 ancora aperta. |
-| 0.5 | 25/11/2026 | Aggiunta D-023; definite le azioni amministrative del Gym Admin su prenotazioni e lista d'attesa; chiusa Q-023. |
+| 0.5 | 25 Nov 2026 | Baseline through D-023; Q-023 closed. |
+| 0.6 | 17 Dec 2026 | Added D-024–D-028; closed Q-016, Q-017 and Q-020; retained unresolved questions explicitly. |
+| 0.7 | 22 Dec 2026 | Added D-029–D-031 for local Docker/PostgreSQL development, Flyway/Hibernate schema governance and separated PostgreSQL roles. |

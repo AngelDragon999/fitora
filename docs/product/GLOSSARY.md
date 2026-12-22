@@ -2,8 +2,8 @@
 
 | Campo | Valore |
 |---|---|
-| Versione | 0.5 — Draft aggiornato |
-| Data aggiornamento | 25 novembre 2026 |
+| Versione | 0.6 — Allineamento decisionale |
+| Data aggiornamento | 22 dicembre 2026 |
 
 | Termine | Definizione nel contesto Fitora |
 |---|---|
@@ -42,6 +42,11 @@
 | Audit trail | Traccia delle operazioni rilevanti, con informazioni come operatore, data/ora, azione e, quando richiesta, motivazione. |
 | Administrative booking action | Operazione del Gym Admin eseguita per conto di un iscritto su prenotazioni o lista d'attesa, soggetta alle regole di business e alla tracciabilità. |
 | FIFO | First In, First Out: criterio che assegna priorità in base all'ordine temporale di ingresso nella lista d'attesa. |
+| Identity | Identità globale Fitora associata a un provider esterno; non contiene di per sé il ruolo operativo in una singola palestra. |
+| AttendanceCorrection | Record storico che conserva una correzione di Attendance, includendo stato precedente/nuovo, operatore, timestamp e motivazione. |
+| WaitingListEntry | Singola iscrizione di un Member alla lista d'attesa di una Lesson; è distinta da Booking e conserva anche gli stati terminali. |
+| Active Booking | Booking con stato `CONFIRMED`; nell'MVP è ammessa al massimo una Booking attiva per Member/Lesson. |
+| Rebooking | Nuova Booking creata dopo la cancellazione di una precedente; il record cancellato resta nello storico e non viene riattivato. |
 | MVP | Minimum Viable Product: prima versione con il set minimo di funzionalità necessario per dimostrare il valore principale del prodotto. |
 | PRD | Product Requirements Document: documento che descrive requisiti, regole e criteri del prodotto. |
 | User Flow | Sequenza di passaggi che un utente compie per completare un'operazione. |
@@ -53,3 +58,4 @@
 | Versione | Data | Modifiche |
 |---|---|---|
 | 0.5 | 25/11/2026 | Aggiunti i termini relativi alle operazioni amministrative su prenotazioni/lista d'attesa e aggiornato l'audit trail. |
+| 0.6 | 22/12/2026 | Allineati i termini Identity, WaitingListEntry, AttendanceCorrection, Active Booking e Rebooking alle decisioni D-024–D-028. |

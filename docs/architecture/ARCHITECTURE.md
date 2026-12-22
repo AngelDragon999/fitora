@@ -2,11 +2,11 @@
 
 | Campo | Valore |
 |---|---|
-| Versione documento | 0.1 — Draft |
-| Data | 30 novembre 2026 |
+| Versione documento | 0.2 — Baseline aggiornata |
+| Data | 22 dicembre 2026 |
 | Stato | Baseline architetturale iniziale; alcuni dettagli tecnici restano da validare |
 | Prodotto | Fitora (codename temporaneo) |
-| Riferimento prodotto | PRD v0.5 |
+| Riferimento prodotto | PRD v0.6 |
 
 > **Scopo e stato del documento**  
 > Questo documento descrive la direzione architetturale concordata per Fitora. Distingue le decisioni già confermate dalle opzioni e dai dettagli ancora da verificare. Non sostituisce il PRD: il PRD descrive cosa deve fare il prodotto; questo documento descrive come intendiamo strutturare tecnicamente il sistema.
@@ -15,9 +15,9 @@
 
 Fitora è progettata come piattaforma gestionale multi-tenant per palestre e centri fitness. L'architettura deve supportare più palestre indipendenti, mantenere isolati i dati e le autorizzazioni, offrire interfacce adeguate agli iscritti e agli operatori e consentire un'evoluzione progressiva del prodotto.
 
-Questa baseline riguarda l'MVP e si basa sulle decisioni del PRD v0.5 e sulle decisioni architetturali prese durante la progettazione del 30 novembre 2026.
+Questa baseline riguarda l'MVP e si basa sulle decisioni del PRD v0.6, sul registro decisionale aggiornato al 22 dicembre 2026 e sulle decisioni architetturali formalizzate negli ADR.
 
-Sono fuori dalle decisioni definitive di questo documento, finché non saranno approfonditi: hosting e cloud provider, topologia di deployment dettagliata, schema ER e migrazioni, configurazione crittografica JWT Gem Space, flusso di autenticazione del portale amministrativo esterno, canale di notifica della lista d'attesa e adozione di PostgreSQL Row-Level Security.
+Restano da definire: hosting e cloud provider, topologia di deployment di produzione, schema fisico definitivo e migrazioni di dominio, configurazione crittografica JWT Gem Space, flusso di autenticazione del portale amministrativo esterno, canale di notifica della lista d'attesa e adozione di PostgreSQL Row-Level Security. Il modello logico ERD/Data Model è disponibile come baseline di revisione.
 
 ## 2. Architectural Drivers
 
@@ -313,16 +313,49 @@ Da verificare prima del rilascio:
 - flusso di autenticazione del portale amministrativo esterno;
 - requisiti e processo di pubblicazione della Mini App.
 
-## 10. Data Architecture — principi iniziali
+## 10. Data Architecture — baseline e stato
 
-Il database scelto per l'MVP è PostgreSQL, con strategia Shared Database, Shared Schema. Questo documento non definisce ancora entità, attributi, tipi, indici o migrazioni: tali elementi appartengono alla successiva attività di Database Design.
+Il database scelto per l'MVP è PostgreSQL, con strategia Shared Database, Shared Schema (ADR-002). Il modello logico iniziale è documentato in `docs/database/DATA_MODEL.md` e `docs/database/ERD.md`; non equivale ancora allo schema fisico approvato né a migrazioni già applicate.
 
 Principi da rispettare:
 - distinguere dati globali della piattaforma e dati appartenenti a un tenant;
 - associare le entità tenant-scoped a un `gym_id`;
 - modellare `GymMembership` come associazione tra identità e palestra con ruolo e stato nel contesto;
-- preservare coerenza referenziale tra record dello stesso tenant;
-- gestire in modo consistente prenotazioni, capienza e crediti nelle transazioni.
+- usare chiavi e foreign key composte per impedire riferimenti tra record di Gym differenti;
+- preservare coerenza referenziale e testare esplicitamente l'isolamento cross-tenant;
+- gestire in modo consistente prenotazioni, capienza, waiting list e crediti nelle transazioni;
+- mantenere separate le responsabilità di schema evolution (Flyway) e mapping/validazione ORM (Hibernate).
+
+### 10.1 Ambiente locale di sviluppo
+
+La configurazione locale, non destinata a descrivere il deployment di produzione, è già implementata:
+- PostgreSQL 18.7 eseguito tramite Docker Compose dal `compose.yaml` nella root del repository;
+- immagine `postgres:18.7-bookworm`;
+- volume nominato `fitora_postgres_data` per la persistenza dei dati;
+- pubblicazione della porta host limitata a `127.0.0.1:5432`;
+- database `fitora` e schema applicativo `fitora`;
+- DBeaver come client di amministrazione/consultazione e `psql` come client CLI.
+
+Il Named Volume è gestito da Docker e non è collocato nel repository. La persistenza del volume non sostituisce una strategia di backup.
+
+### 10.2 Ruoli database e accesso applicativo
+
+La baseline locale separa le responsabilità PostgreSQL:
+- `fitora_admin`: amministrazione iniziale del database; non deve essere utilizzato dal runtime applicativo;
+- `fitora_migrator`: proprietario dello schema applicativo e identità usata da Flyway per le migrazioni;
+- `fitora_app`: identità usata dal DataSource di Spring Boot per le operazioni applicative.
+
+I privilegi di `fitora_app` sono limitati all'accesso allo schema e ai privilegi DML previsti per gli oggetti creati dal migrator. Questa configurazione è un punto di partenza per lo sviluppo; va riesaminata e hardenizzata prima di un ambiente condiviso o di produzione. Non sono stati stabiliti in questo documento i segreti né le credenziali effettive.
+
+### 10.3 Persistenza Java e migrazioni
+
+Il backend usa Spring Boot 4.1.3 e Java 21. Le dipendenze già introdotte comprendono PostgreSQL JDBC Driver, Spring Data JPA, Spring Boot Flyway Starter e `flyway-database-postgresql`.
+
+- Il DataSource applicativo usa `fitora_app`.
+- Flyway usa una connessione separata con `fitora_migrator`.
+- Flyway è la fonte versionata per l'evoluzione dello schema.
+- Hibernate è configurato con `spring.jpa.hibernate.ddl-auto=validate`; non deve creare o aggiornare automaticamente lo schema.
+- Le migrazioni applicative di dominio e le entità JPA non sono ancora state introdotte. La tabella di storico Flyway è stata predisposta; al controllo del 22 dicembre 2026 non risultavano righe di migrazione applicative.
 
 ## 11. Deployment e ambienti
 
@@ -344,20 +377,29 @@ La qualità architetturale dovrà essere verificata tramite test, non soltanto d
 | RBAC | Ogni ruolo può eseguire solo le operazioni consentite nel proprio contesto. |
 | Tenant isolation | Accessi cross-tenant in lettura e scrittura negati. |
 | Booking consistency | Richieste concorrenti sull'ultimo posto non superano la capienza. |
-| Duplicate booking | Lo stesso iscritto non ottiene prenotazioni duplicate per la stessa lezione. |
+| Duplicate booking / rebooking | È consentita al massimo una Booking `CONFIRMED` per Member/Lesson; una Booking cancellata resta nello storico e il rebooking crea un nuovo record (D-024). |
 | Credit lifecycle | Riserva, restituzione e consumo non producono saldi incoerenti. |
 | Waiting list | FIFO, offerta individuale e timeout MVP di 30 minuti rispettati. |
-| Audit | Le operazioni amministrative richieste registrano i dati previsti. |
+| Audit | Le operazioni amministrative richieste e le correzioni Attendance registrano operatore, timestamp, azione e motivazione secondo il requisito. |
 
 La strategia concreta dei test unitari, di integrazione e di sistema sarà definita durante l'implementazione.
 
 ## 13. Stato dell'implementazione iniziale e prototipi formativi
 
-Il backend corrente contiene un bootstrap Spring Boot e alcuni endpoint dimostrativi realizzati durante il percorso formativo (`ApiInfoController`, `MemberController`, relativi DTO e `ApiInfoService`). Questi componenti hanno lo scopo di verificare l'avvio dell'applicazione, il flusso HTTP/JSON, la Dependency Injection e la validazione.
+Il backend corrente contiene un bootstrap Spring Boot e alcuni endpoint dimostrativi realizzati durante il percorso formativo (`ApiInfoController`, `MemberController`, relativi DTO e `ApiInfoService`). Questi componenti verificano l'avvio dell'applicazione, il flusso HTTP/JSON, la Dependency Injection e la validazione.
 
-Questi endpoint **non costituiscono ancora i moduli di dominio definitivi** e non devono essere considerati implementazione delle funzionalità Member/Booking di produzione. Per ora vengono mantenuti come prototipi: saranno gradualmente rifattorizzati o rimossi quando verranno introdotti i primi vertical slice reali nell'organizzazione Package by Feature.
+Questi endpoint **non costituiscono ancora i moduli di dominio definitivi** e non devono essere considerati implementazione delle funzionalità Member/Booking di produzione. Saranno gradualmente rifattorizzati o rimossi quando verranno introdotti i primi vertical slice nell'organizzazione Package by Feature.
 
-`GymPlatformBackendApplicationTests` è il test iniziale di caricamento del contesto Spring; non rappresenta una suite completa di test funzionali. `http-requests-test/member.http` contiene richieste HTTP per verifiche manuali e non è eseguito automaticamente da Maven.
+Stato rilevato al 22 dicembre 2026:
+- Java 21 e Spring Boot 4.1.3;
+- Maven Wrapper presente e utilizzabile;
+- dipendenze JDBC PostgreSQL, Spring Data JPA e Flyway configurate;
+- PostgreSQL 18.7 avviato localmente via Docker Compose e raggiungibile da DBeaver;
+- Spring Boot avviato correttamente contro il database `fitora`; Hibernate ha inizializzato la `EntityManagerFactory`;
+- Flyway ha raggiunto il database; non sono ancora presenti migrazioni di dominio;
+- nessuna entità o repository di dominio è ancora stata implementata; il modello logico è in revisione.
+
+`GymPlatformBackendApplicationTests` è il test iniziale di caricamento del contesto Spring; non rappresenta ancora una suite completa di test funzionali o di integrazione. `http-requests-test/member.http` contiene richieste HTTP per verifiche manuali e non è eseguito automaticamente da Maven.
 
 La directory Maven `target/` contiene artefatti generati (classi compilate, JAR e report) e deve rimanere esclusa dal versionamento Git tramite `.gitignore`.
 
@@ -370,8 +412,10 @@ Le decisioni principali sono tracciate nei seguenti Architecture Decision Record
 - [ADR-003 — REST API e contesto palestra nell'URL](adr/ADR-003-rest-api-tenant-context.md)
 - [ADR-004 — Gem Space come Identity Provider](adr/ADR-004-gem-space-identity-provider.md)
 - [ADR-005 — Canali frontend](adr/ADR-005-frontend-channels.md)
+- [ADR-006 — Ambiente locale PostgreSQL con Docker Compose](adr/ADR-006-local-postgresql-docker-compose.md)
+- [ADR-007 — Migrazioni Flyway e validazione Hibernate](adr/ADR-007-flyway-hibernate-schema-management.md)
 
-Le decisioni ADR non risolvono automaticamente le questioni di prodotto aperte nel PRD v0.5. In caso di modifica, aggiornare l'ADR interessato e verificare la coerenza con PRD, Scope e Decision Log.
+Le decisioni ADR non risolvono automaticamente le questioni di prodotto aperte nel PRD v0.6. In caso di modifica, aggiornare l'ADR interessato e verificare la coerenza con PRD, Scope e Decision Log.
 
 ## 15. Questioni aperte e dipendenze
 
@@ -391,3 +435,4 @@ Le decisioni ADR non risolvono automaticamente le questioni di prodotto aperte n
 | Versione | Data | Modifiche |
 |---|---|---|
 | 0.1 | 30/11/2026 | Prima baseline architetturale: system view, responsabilità frontend/backend, Modular Monolith, API REST, multi-tenancy, security boundaries, integrazione Gem Space, stato dei prototipi e ADR iniziali. |
+| 0.2 | 22/12/2026 | Allineata la data architecture al modello logico ERD/Data Model; documentati ambiente locale Docker/PostgreSQL, ruoli database, Flyway/Hibernate e stato reale dell'implementazione; aggiunti ADR-006 e ADR-007. |
