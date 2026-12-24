@@ -1,4 +1,4 @@
-package io.github.angeldragon999.gymplatform.dto;
+package io.github.angeldragon999.gymplatform.member.api.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

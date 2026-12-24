@@ -1,6 +1,6 @@
-package io.github.angeldragon999.gymplatform.controller;
+package io.github.angeldragon999.gymplatform.member.api;
 
-import io.github.angeldragon999.gymplatform.dto.CreateMemberRequest;
+import io.github.angeldragon999.gymplatform.member.api.dto.CreateMemberRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

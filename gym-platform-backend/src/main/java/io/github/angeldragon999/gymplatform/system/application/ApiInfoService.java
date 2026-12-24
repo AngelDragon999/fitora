@@ -1,9 +1,7 @@
-package io.github.angeldragon999.gymplatform.service;
+package io.github.angeldragon999.gymplatform.system.application;
 
-import io.github.angeldragon999.gymplatform.dto.ApiInfoResponse;
+import io.github.angeldragon999.gymplatform.system.api.dto.ApiInfoResponse;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
 
 @Service
 public class ApiInfoService {

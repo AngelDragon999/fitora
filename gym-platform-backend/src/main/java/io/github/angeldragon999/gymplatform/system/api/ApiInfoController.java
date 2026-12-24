@@ -1,7 +1,7 @@
-package io.github.angeldragon999.gymplatform.controller;
+package io.github.angeldragon999.gymplatform.system.api;
 
-import io.github.angeldragon999.gymplatform.dto.ApiInfoResponse;
-import io.github.angeldragon999.gymplatform.service.ApiInfoService;
+import io.github.angeldragon999.gymplatform.system.api.dto.ApiInfoResponse;
+import io.github.angeldragon999.gymplatform.system.application.ApiInfoService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;

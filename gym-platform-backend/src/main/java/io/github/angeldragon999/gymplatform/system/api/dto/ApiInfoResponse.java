@@ -1,4 +1,4 @@
-package io.github.angeldragon999.gymplatform.dto;
+package io.github.angeldragon999.gymplatform.system.api.dto;
 
 public record ApiInfoResponse(
         String applicationName,

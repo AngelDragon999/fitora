@@ -1,4 +1,4 @@
-package io.github.angeldragon999.gymplatform.member.domain;
+package io.github.angeldragon999.gymplatform.gymmembership.domain;
 
 public enum GymMembershipRole {
     GYM_ADMIN,
